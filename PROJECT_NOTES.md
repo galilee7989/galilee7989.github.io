@@ -15,7 +15,7 @@
 網站掛在 GitHub 上，跟本機資料夾無關，隨時都在線上。要在新電腦上繼續維護：
 
 1. 安裝 Git 與 Node.js（22 版以上）。
-2. `git clone https://github.com/galilee7989/galilee7989.github.io.git`
+2. `git clone --depth 1 https://github.com/galilee7989/galilee7989.github.io.git`（因含 90MB+ 歷史 PDF，淺層抓取較快）
 3. 進資料夾 `npm install`。
 4. 之後改內容 → `npm run verify` 確認通過 → `git add <改過的檔案> && git commit -m "說明" && git push`，GitHub 會自動重建上線。
 
@@ -53,11 +53,12 @@
 
 ## 五、資料與重要檔案
 
-- 禱告信資料：`src/data/prayletters/`（一篇一個 JSON，每筆有 title / slug / date / pdf）。PDF 檔在 `public/prayletters/<年>/<年月>.pdf` 或 Pages CMS 上傳選定的位置。
-- 照片資料：`src/data/gallery.json`（陣列，每筆 src / alt）。圖片在 `public/images/`。
+- 禱告信資料：`src/data/prayletters/`（一篇一個 JSON，每筆有 title / slug / date / pdf / 選填 summary）。PDF 檔在 `public/prayletters/<年>/<年月>.pdf` 或 Pages CMS 上傳選定的位置。
+- 照片資料：`src/data/gallery.json`（陣列，每筆 src / alt / width / height）。圖片在 `public/images/`（已全面轉為 WebP）。
+- 報名活動：`src/data/events.json`（空陣列時顯示引導文案與聯絡同工按鈕）。
 - 首頁與禱告信列表會依月份代碼（`slug`，即檔名 `YYYY-MM`）由新到舊自動排序，所以新增的內容會排到最前面。`date` 只供後台顯示（慣例為該月 1 日）。
-- 建置時會驗證每篇的檔名、`slug` 與 PDF 是否存在，有問題就建置失敗，壞資料不會上線。改完必跑 `npm run verify`。
-- 網站樣式：`public/styles/global.css`。版面元件在 `src/layouts`、`src/components`、`src/pages`。
+- 建置時會驗證每篇的檔名、`slug` 與 PDF 是否存在，有問題就建置失敗，壞資料不會上線。改完必跑 `npm run verify`（GitHub Actions 亦會在部署前執行）。
+- 網站樣式：`src/styles/global.css`（由 `BaseLayout.astro` 匯入打包與加內容雜湊，避免快取）。版面元件在 `src/layouts`、`src/components`、`src/pages`（含 `404.astro`、`rss.xml.ts` 與 `public/robots.txt`）。
 - 圖片：`public/images/logo.webp`（頁首標誌，278×224）、`public/images/hero.webp`（英雄區與事工方框背景）、`public/images/og-cover.jpg`（分享預覽用，1200×630）。原本的 `logo.png`、`hero.png` 共 2.8MB，2026-11 轉成 WebP 後約 160KB，可在 git 歷史取回。
 - 部署設定：`.github/workflows/deploy.yml`（GitHub Actions；**必須 `node-version: 22`**，Astro 7 不支援 Node 20）。
 
@@ -94,3 +95,9 @@
 - `.gitattributes` 定義換行政策（index LF、`.bat` CRLF）；`package.json` 加 `engines`（Node ≥22）；GitHub Actions 升級到最新版並消除 Node 20 棄用警告。
 - 本機後台登入權杖改為帶 12 小時過期的簽章，改密碼後舊權杖立即失效；啟動器先檢查 port，占用時不再重複啟動。
 - 雲端後台清單改用 1 個 GraphQL 請求取回（原為 107 個請求）；fine-grained token 不支援 GraphQL，失敗時自動退回原 REST 流程。
+
+## 十一、變更歷史摘要（2026-12）
+
+- 前站修補與 UX 升級：修復首頁按鈕 hover 樣式、修正全站 `<h1>`/`<h2>`/`<h3>` 標題語意階層、照片轉 WebP 並加入原生 `<dialog>` 燈箱檢視原圖、禱告信列表加年份篩選與即時搜尋、禱告信內頁補上下期切換／下載鈕／載入進度與自適應寬度、奉獻帳號加一鍵複製與電話／地圖連結、「同工登入」移至頁尾並於頁首改放「奉獻支持」與頁面高亮、報名區改由 `events.json` 驅動。
+- SEO 與效能：樣式搬至 `src/styles/global.css` 走 Astro 打包雜湊並清除死碼、補齊 `robots.txt`、`404.astro`、`rss.xml.ts`、首頁 `NGO` JSON-LD 與 hero 預載、精簡 Google Fonts 字重。
+- 雲端後台與 CI：修正線上 PDF 連結指向正式網域、移除 80 篇清單截斷、支援 `summary` 代禱摘要供 LINE 分享卡片預覽；未登入不外洩 `env`、`/api/logout` 限 POST、補同源檢查與 Vercel 安全／`noindex` 標頭；GitHub Actions 部署前自動執行 `npm run verify`。

@@ -197,7 +197,34 @@ export function sessionCookie(value) {
 }
 
 export function clearSessionCookie() {
-  return `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+  const secure = isCloud() ? '; Secure' : '';
+  return `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
+}
+
+export function checkSameOrigin(req, res) {
+  const expectedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  const source = req.headers.origin || req.headers.referer;
+  if (!source) {
+    if (isCloud()) {
+      json(res, 403, { error: '缺少來源標頭，拒絕請求' });
+      return false;
+    }
+    return true;
+  }
+  try {
+    const actualHost = new URL(source).host.toLowerCase();
+    if (!expectedHost || actualHost !== expectedHost) {
+      json(res, 403, { error: '禁止跨站請求' });
+      return false;
+    }
+    return true;
+  } catch {
+    json(res, 403, { error: '來源標頭格式無效' });
+    return false;
+  }
 }
 
 export function envStatus() {

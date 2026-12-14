@@ -1,7 +1,25 @@
-import galleryImages from './gallery.json';
+import rawGalleryImages from './gallery.json';
+import rawEvents from './events.json';
+
+export interface GalleryImage {
+  src: string;
+  alt: string;
+  width?: number;
+  height?: number;
+}
+
+export interface EventItem {
+  title: string;
+  date: string;
+  location?: string;
+  description?: string;
+  url?: string;
+}
 
 // 正式網址（無 www）；canonical 與分享標籤都以它為準
 export const siteUrl = 'https://galilee.org.tw';
+
+export const adminUrl = 'https://admin-cloud-six.vercel.app/';
 
 export const navItems = [
   { label: '首頁', href: '/' },
@@ -19,7 +37,11 @@ export const contact = {
   postalAccount: '1514 6314',
   bank: '合作金庫（銀行代碼006）',
   bankAccount: '0080-717 402 620',
-  coworkerPhones: ['廖石開 0928-145927', '高振航 0928-061745'],
+  coworkerPhones: [
+    { name: '廖石開', phone: '0928-145927' },
+    { name: '高振航', phone: '0928-061745' },
+  ],
 };
 
-export { galleryImages };
+export const galleryImages: GalleryImage[] = rawGalleryImages;
+export const events: EventItem[] = rawEvents;

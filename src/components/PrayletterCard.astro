@@ -1,19 +1,27 @@
 ---
+import type { Prayletter } from '../data/prayletters';
+
 interface Props {
-  item: {
-    title: string;
-    slug: string;
-    pdf: string;
-    date: string;
-  };
+  item: Prayletter;
+  isLatest?: boolean;
+  headingAs?: 'h2' | 'h3';
 }
 
-const { item } = Astro.props;
+const { item, isLatest = false, headingAs = 'h2' } = Astro.props;
+const Heading = headingAs;
+const year = item.slug.slice(0, 4);
+const searchKey = `${item.slug} ${item.title} ${item.summary ?? ''}`.toLowerCase();
 ---
 
-<article class="pray-card reveal">
-  <a href={`/prayletter/${item.slug}/`} target="_blank" rel="noopener">
-    <h2>{item.title}</h2>
+<article class="pray-card reveal" data-year={year} data-search={searchKey}>
+  <a href={`/prayletter/${item.slug}/`}>
+    <div>
+      <div class="pray-card-head">
+        <Heading>{item.title}</Heading>
+        {isLatest && <span class="pray-badge">最新</span>}
+      </div>
+      {item.summary && <p class="pray-summary">{item.summary}</p>}
+    </div>
     <span class="read">閱讀禱告信</span>
   </a>
 </article>

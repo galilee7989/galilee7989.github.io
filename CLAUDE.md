@@ -19,18 +19,18 @@
 
 ## 資料模型
 
-- **禱告信**：collection，每月一檔 `src/data/prayletters/<YYYY-MM>.json`，欄位 `{ title, slug, date, pdf, originalUrl? }`。
+- **禱告信**：collection，每月一檔 `src/data/prayletters/<YYYY-MM>.json`，欄位 `{ title, slug, date, pdf, summary?, originalUrl? }`。
   - 由 `src/data/prayletters.ts` 用 `import.meta.glob('./prayletters/*.json')` 載入；`sortPrayletters()` 依 `slug`（即檔名 `YYYY-MM`）由新到舊排序。`date` 只供後台顯示，慣例為該月 1 日。
   - 載入時會驗證檔名格式、`slug` 與檔名一致、`title` 非空、PDF 檔存在；任何一項不通過就讓建置失敗。
   - PDF 實體檔在 `public/prayletters/<YYYY>/<YYYYMM>.pdf`。
   - （註：舊的單一 `src/data/prayletters.json` 已淘汰、移除。）
-- **照片**：`src/data/gallery.json`（陣列 `{ src, alt }`），圖片在 `public/images/`；CMS 新上傳圖片放 `public/uploads/`。由 `src/data/site.ts` 匯出（另含 `navItems`、`contact`）。
+- **照片**：`src/data/gallery.json`（陣列 `{ src, alt, width?, height? }`），圖片在 `public/images/`（WebP）；CMS 新上傳圖片放 `public/uploads/`。報名活動在 `src/data/events.json`。由 `src/data/site.ts` 匯出（另含 `navItems`、`contact`、`adminUrl`）。
 
 ## 頁面與元件
 
-- `src/pages/`：`index.astro`、`prayletter/index.astro`、`prayletter/[slug].astro`（用 PDF.js 從 cdnjs 內嵌顯示 PDF，桌機手機皆可）、`pictures.astro`、`join.astro`。
-- `src/layouts/BaseLayout.astro`（頁首含「登入」鈕，連到雲端後台）、`src/components/`（`SectionTitle`、`PrayletterCard`）。
-- 樣式：`public/styles/global.css`。品牌色橙 `#e35a0f` / 金 `#f4b43c`；標題襯線，英雄大標黑體。
+- `src/pages/`：`index.astro`、`prayletter/index.astro`、`prayletter/[slug].astro`（PDF.js 內嵌檢視＋上下期切換與下載）、`pictures.astro`、`join.astro`、`404.astro`、`rss.xml.ts`。
+- `src/layouts/BaseLayout.astro`（頁首「奉獻支持」、頁尾低調「同工登入」連雲端後台）、`src/components/`（`SectionTitle`、`PrayletterCard`、`GalleryLightbox`）。
+- 樣式：`src/styles/global.css`（由 `BaseLayout.astro` 匯入打包加雜湊）。品牌色橙 `#e35a0f` / 金 `#f4b43c`；標題襯線，英雄大標黑體。
 
 ## 內容管理（三種後台，主用第 1 種）
 

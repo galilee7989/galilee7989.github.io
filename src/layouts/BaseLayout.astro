@@ -1,19 +1,31 @@
 ---
-import { contact, navItems, siteUrl } from '../data/site';
+import '../styles/global.css';
+import { adminUrl, contact, navItems, siteUrl } from '../data/site';
 
 interface Props {
   title?: string;
   description?: string;
+  preloadHero?: boolean;
+  jsonLd?: Record<string, unknown>;
 }
 
 const {
   title = '財團法人基督教加利利傳道會',
   description = '基督教加利利傳道會網站，提供事工介紹、禱告信、照片與聯絡資訊。',
+  preloadHero = false,
+  jsonLd,
 } = Astro.props;
 
 const site = Astro.site ?? new URL(siteUrl);
 const pageUrl = new URL(Astro.url.pathname, site);
 const shareImage = new URL('/images/og-cover.jpg', site);
+const pathname = Astro.url.pathname;
+const telHref = `tel:${contact.phone.replace(/[^0-9+]/g, '')}`;
+
+function isCurrentNav(href: string) {
+  if (href === '/') return pathname === '/';
+  return pathname === href || pathname.startsWith(href);
+}
 ---
 
 <!doctype html>
@@ -25,6 +37,8 @@ const shareImage = new URL('/images/og-cover.jpg', site);
     <title>{title}</title>
     <link rel="canonical" href={pageUrl} />
     <link rel="icon" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title={`${contact.name} 禱告信 RSS`} href="/rss.xml" />
+    {preloadHero && <link rel="preload" as="image" href="/images/hero.webp" fetchpriority="high" />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={contact.name} />
     <meta property="og:locale" content="zh_TW" />
@@ -38,14 +52,14 @@ const shareImage = new URL('/images/og-cover.jpg', site);
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={shareImage} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     <script is:inline>document.documentElement.classList.add('js');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/styles/global.css" />
   </head>
   <body>
     <div class="topbar"></div>
@@ -59,8 +73,12 @@ const shareImage = new URL('/images/og-cover.jpg', site);
           </span>
         </a>
         <nav class="site-nav" aria-label="主選單">
-          {navItems.map((item) => <a href={item.href}>{item.label}</a>)}
-          <a class="nav-login" id="nav-login" href="https://admin-cloud-six.vercel.app/" target="_blank" rel="nofollow noopener">登入</a>
+          {navItems.map((item) => (
+            <a href={item.href} aria-current={isCurrentNav(item.href) ? 'page' : undefined}>
+              {item.label}
+            </a>
+          ))}
+          <a class="nav-cta" href="/#contact">奉獻支持</a>
         </nav>
       </div>
     </header>
@@ -76,11 +94,15 @@ const shareImage = new URL('/images/og-cover.jpg', site);
             <p>把福音帶進軍中，建立職場宣教士。</p>
           </div>
           <div>
-            <p>電話：{contact.phone}</p>
+            <p>電話：<a href={telHref}>{contact.phone}</a></p>
             <p>傳真：{contact.fax}</p>
           </div>
           <div>
-            <p>網址：{contact.website}</p>
+            <p>網址：<a href={contact.website}>{contact.website}</a></p>
+            <div class="footer-links">
+              <a href="/rss.xml">RSS 訂閱</a>
+              <a class="footer-admin-link" href={adminUrl} target="_blank" rel="nofollow noopener">同工登入</a>
+            </div>
           </div>
         </div>
         <p class="footer-note">© {new Date().getFullYear()} {contact.name}　Galilee Mission．願榮耀歸與神。</p>

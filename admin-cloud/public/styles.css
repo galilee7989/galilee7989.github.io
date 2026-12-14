@@ -22,7 +22,7 @@ body {
   font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   line-height: 1.55;
 }
-button, input, select { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 
 .login-shell {
@@ -78,6 +78,18 @@ button { cursor: pointer; }
   font-weight: 800;
 }
 .nav button.active { background: #f0f6f2; color: var(--green-dark); }
+.nav .nav-link {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  border-radius: 8px;
+  color: var(--muted);
+  padding: 0 12px;
+  font-weight: 800;
+  text-decoration: none;
+  font-size: 14px;
+}
+.nav .nav-link:hover { background: #f6f7f4; color: var(--text); }
 .sidebar-foot { margin-top: auto; display: grid; gap: 10px; }
 .env-list { display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
 .env-list span { display: flex; justify-content: space-between; gap: 8px; }
@@ -148,6 +160,12 @@ h1 { margin: 0; font-size: 30px; letter-spacing: 0; }
   color: var(--text);
   border-radius: 8px;
   padding: 0 12px;
+}
+textarea.control {
+  padding: 10px 12px;
+  min-height: 74px;
+  resize: vertical;
+  line-height: 1.5;
 }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .drop {

@@ -51,6 +51,11 @@ img {
   max-width: 100%;
 }
 
+button,
+input {
+  font: inherit;
+}
+
 .container {
   width: min(var(--max), calc(100% - 48px));
   margin: 0 auto;
@@ -66,7 +71,7 @@ img {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: saturate(1.4) blur(10px);
   border-bottom: 1px solid var(--line);
 }
@@ -75,7 +80,7 @@ img {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 86px;
+  min-height: 82px;
   gap: 24px;
 }
 
@@ -85,18 +90,10 @@ img {
   gap: 14px;
 }
 
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 50px;
-  height: 50px;
-  color: var(--white);
-  background: linear-gradient(135deg, var(--orange-soft), var(--orange-deep));
-  border-radius: 14px;
-  box-shadow: 0 10px 22px -10px rgba(227, 90, 15, 0.7);
-  font-family: "Noto Serif TC", serif;
-  font-weight: 800;
-  font-size: 24px;
+.brand-logo {
+  height: 54px;
+  width: auto;
+  display: block;
 }
 
 .brand strong,
@@ -120,7 +117,7 @@ img {
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 34px;
+  gap: 32px;
   font-size: 16px;
   font-weight: 500;
 }
@@ -142,12 +139,35 @@ img {
   transition: width 0.3s ease;
 }
 
-.site-nav a:hover {
+.site-nav a:hover,
+.site-nav a[aria-current="page"] {
   color: var(--orange);
 }
 
-.site-nav a:hover::after {
+.site-nav a:hover::after,
+.site-nav a[aria-current="page"]::after {
   width: 100%;
+}
+
+.site-nav .nav-cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 20px;
+  border: 2px solid var(--orange);
+  border-radius: 999px;
+  color: var(--orange-deep);
+  font-weight: 700;
+  transition: background 0.25s ease, color 0.25s ease, transform 0.2s ease;
+}
+
+.site-nav .nav-cta:hover {
+  background: var(--orange);
+  color: var(--white);
+  transform: translateY(-1px);
+}
+
+.site-nav .nav-cta::after {
+  display: none;
 }
 
 /* ---------- Hero ---------- */
@@ -187,10 +207,6 @@ img {
   max-width: 780px;
 }
 
-.hero-image {
-  display: none;
-}
-
 .hero-eyebrow {
   display: inline-flex;
   align-items: center;
@@ -209,9 +225,11 @@ img {
 .hero-copy h1 {
   margin: 0 0 24px;
   color: var(--white);
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
   font-size: clamp(38px, 5.4vw, 66px);
   line-height: 1.2;
-  font-weight: 700;
+  font-weight: 900;
+  letter-spacing: 0.04em;
   text-shadow: 0 4px 30px rgba(0, 0, 0, 0.35);
 }
 
@@ -251,6 +269,7 @@ img {
   border-radius: 999px;
   font-weight: 700;
   letter-spacing: 0.04em;
+  cursor: pointer;
   transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, color 0.25s ease;
 }
 
@@ -286,7 +305,8 @@ img {
 }
 
 .band .button.secondary:hover,
-.page-head .button.secondary:hover {
+.page-head .button.secondary:hover,
+.intro-section .button.secondary:hover {
   background: var(--orange);
   color: var(--white);
 }
@@ -304,7 +324,8 @@ img {
   text-align: center;
 }
 
-.section-title h1 {
+.section-title h1,
+.section-title h2 {
   position: relative;
   display: inline-block;
   margin: 0;
@@ -379,8 +400,7 @@ img {
 
 /* ---------- Intro ---------- */
 .intro-section,
-.gallery-preview,
-.pdf-section {
+.gallery-preview {
   padding: 88px 0;
 }
 
@@ -405,7 +425,7 @@ img {
   text-align: center;
 }
 
-/* ---------- Grids / cards ---------- */
+/* ---------- Grids / Ministry cards ---------- */
 .ministry-grid,
 .contact-grid {
   display: grid;
@@ -418,13 +438,22 @@ img {
   min-height: 240px;
   padding: 40px 32px;
   text-align: center;
-  background: var(--white);
-  border: 1px solid var(--line);
+  background-color: #24170c;
+  background-image:
+    linear-gradient(rgba(24, 15, 7, 0.74), rgba(24, 15, 7, 0.86)),
+    url("/images/hero.webp");
+  background-size: 240%;
+  background-repeat: no-repeat;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
+
+.ministry-grid article:nth-child(1) { background-position: 12% 38%; }
+.ministry-grid article:nth-child(2) { background-position: 50% 45%; }
+.ministry-grid article:nth-child(3) { background-position: 88% 38%; }
 
 .ministry-grid article::before {
   content: "";
@@ -453,25 +482,102 @@ img {
   height: 54px;
   margin: 0 auto 18px;
   border-radius: 50%;
-  background: rgba(244, 180, 60, 0.18);
-  color: var(--orange-deep);
+  background: rgba(244, 180, 60, 0.22);
+  color: var(--gold-soft);
   font-family: "Noto Serif TC", serif;
   font-size: 24px;
   font-weight: 800;
 }
 
-.ministry-grid h2 {
+.ministry-grid h2,
+.ministry-grid h3 {
   margin: 0 0 12px;
-  color: var(--ink);
+  color: #ffffff;
   font-size: 22px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
 }
 
 .ministry-grid p {
   margin: 0;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
 }
 
-/* ---------- Prayletters ---------- */
+.ministry-gallery {
+  margin-top: 44px;
+}
+
+/* ---------- Prayletters & Filters ---------- */
+.pray-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+  padding: 18px 20px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.year-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.year-pill {
+  padding: 7px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.year-pill:hover {
+  border-color: var(--orange);
+  color: var(--orange-deep);
+}
+
+.year-pill.is-active {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--white);
+}
+
+.pray-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pray-search {
+  width: min(240px, 100%);
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.pray-search:focus {
+  outline: 2px solid var(--gold);
+  border-color: var(--orange);
+}
+
+.pray-count {
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
 .pray-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -487,6 +593,10 @@ img {
   transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
 }
 
+.pray-card[hidden] {
+  display: none;
+}
+
 .pray-card:hover {
   transform: translateY(-6px);
   border-color: var(--gold);
@@ -495,17 +605,50 @@ img {
 
 .pray-card a {
   display: flex;
-  min-height: 150px;
+  min-height: 156px;
   flex-direction: column;
   justify-content: space-between;
-  padding: 30px 28px 26px;
+  gap: 12px;
+  padding: 28px 26px 24px;
 }
 
-.pray-card h2 {
+.pray-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pray-card h2,
+.pray-card h3 {
   margin: 0;
-  font-size: 22px;
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+  font-size: 21px;
+  font-weight: 900;
   line-height: 1.45;
   color: var(--ink);
+}
+
+.pray-badge {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--orange-soft), var(--orange-deep));
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.pray-summary {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .pray-card .read {
@@ -527,7 +670,14 @@ img {
   transform: translateX(5px);
 }
 
-/* ---------- Gallery ---------- */
+.pray-empty {
+  margin: 40px 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+/* ---------- Gallery + Lightbox ---------- */
 .gallery-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -535,23 +685,144 @@ img {
   align-items: start;
 }
 
-.gallery-grid img {
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  border-radius: var(--radius);
-  background: var(--soft);
-  object-fit: cover;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.4s ease, box-shadow 0.4s ease;
-}
-
-.gallery-grid img:hover {
-  transform: translateY(-6px) scale(1.01);
-  box-shadow: var(--shadow);
-}
-
 .gallery-grid.large {
   gap: 28px;
+}
+
+.gallery-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--soft);
+  overflow: hidden;
+  cursor: zoom-in;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+}
+
+.gallery-item:hover,
+.gallery-item:focus-visible {
+  transform: translateY(-6px) scale(1.01);
+  box-shadow: var(--shadow);
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+.gallery-item img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.gallery-zoom-hint {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(26, 20, 14, 0.72);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.gallery-item:hover .gallery-zoom-hint,
+.gallery-item:focus-visible .gallery-zoom-hint {
+  opacity: 1;
+}
+
+dialog.lightbox {
+  max-width: 100vw;
+  max-height: 100vh;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 20px;
+  border: 0;
+  background: transparent;
+  color: var(--white);
+}
+
+dialog.lightbox[open] {
+  display: grid;
+  place-items: center;
+}
+
+dialog.lightbox::backdrop {
+  background: rgba(18, 13, 9, 0.88);
+  backdrop-filter: blur(6px);
+}
+
+.lightbox-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: min(92vw, 960px);
+  max-height: 92vh;
+}
+
+.lightbox-stage img {
+  max-width: 90vw;
+  max-height: 82vh;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  background: #1a140e;
+}
+
+.lightbox-caption {
+  margin: 0;
+  color: #efe9df;
+  font-size: 14px;
+  text-align: center;
+}
+
+.lightbox-btn {
+  position: fixed;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  background: rgba(28, 22, 16, 0.78);
+  color: var(--white);
+  font-size: 22px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.lightbox-btn:hover {
+  background: var(--orange);
+  border-color: var(--orange);
+}
+
+.lightbox-close {
+  top: 18px;
+  right: 18px;
+}
+
+.lightbox-prev {
+  top: 50%;
+  left: 16px;
+  transform: translateY(-50%);
+}
+
+.lightbox-next {
+  top: 50%;
+  right: 16px;
+  transform: translateY(-50%);
 }
 
 /* ---------- Contact ---------- */
@@ -587,6 +858,86 @@ img {
   color: var(--orange-deep);
 }
 
+.contact-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: rgba(227, 90, 15, 0.4);
+  text-underline-offset: 3px;
+}
+
+.contact-link:hover {
+  color: var(--orange-deep);
+  text-decoration-color: var(--orange);
+}
+
+.account-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border: 1px solid var(--orange);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--orange-deep);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.copy-btn:hover {
+  background: var(--orange);
+  color: var(--white);
+}
+
+.copy-btn.copied {
+  background: #27735e;
+  border-color: #27735e;
+  color: var(--white);
+}
+
+/* ---------- Events / Empty / 404 ---------- */
+.event-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+}
+
+.event-card,
+.empty-card {
+  padding: 36px 32px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.empty-card {
+  max-width: 680px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.event-card h2 {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 24px;
+}
+
+.event-meta {
+  margin: 0 0 12px;
+  color: var(--orange-deep);
+  font-weight: 700;
+  font-size: 15px;
+}
+
 /* ---------- Footer ---------- */
 .site-footer {
   padding: 56px 0 40px;
@@ -601,12 +952,30 @@ img {
   letter-spacing: 0.05em;
 }
 
+.site-footer a:hover {
+  color: var(--gold-soft);
+}
+
 .footer-grid {
   display: grid;
   grid-template-columns: 1.4fr 0.8fr 1fr;
   gap: 28px;
   padding-bottom: 28px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: 14px;
+  color: #a99f94;
+}
+
+.footer-admin-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .footer-note {
@@ -627,16 +996,7 @@ img {
   border-bottom: 1px solid var(--line);
 }
 
-.pdf-viewer {
-  width: 100%;
-  min-height: 84vh;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--soft);
-  box-shadow: var(--shadow-sm);
-}
-
-/* ---------- Scroll reveal：只在有 JavaScript 時才先隱藏（BaseLayout 會在 html 加上 .js） ---------- */
+/* ---------- Scroll reveal：只在有 JavaScript 時才先隱藏 ---------- */
 .js .reveal {
   opacity: 0;
   transform: translateY(28px);
@@ -665,29 +1025,49 @@ img {
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
+  .site-header {
+    position: static;
+  }
+
   .header-inner {
     align-items: flex-start;
     flex-direction: column;
-    gap: 14px;
+    min-height: auto;
+    padding: 12px 0;
+    gap: 10px;
+  }
+
+  .brand-logo {
+    height: 42px;
+  }
+
+  .brand strong {
+    font-size: 18px;
   }
 
   .site-nav {
     width: 100%;
     flex-wrap: wrap;
-    gap: 14px 24px;
-    padding-bottom: 14px;
+    gap: 10px 20px;
+    font-size: 15px;
+  }
+
+  .site-nav .nav-cta {
+    padding: 5px 14px;
+    font-size: 14px;
   }
 
   .hero {
-    min-height: 540px;
-    padding: 72px 0;
+    min-height: 500px;
+    padding: 64px 0;
   }
 
   .ministry-grid,
   .pray-grid,
   .gallery-grid,
   .contact-grid,
-  .footer-grid {
+  .footer-grid,
+  .event-grid {
     grid-template-columns: 1fr;
   }
 
@@ -700,6 +1080,15 @@ img {
   .gallery-preview {
     padding: 60px 0;
   }
+
+  .pray-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pray-search-wrap {
+    justify-content: space-between;
+  }
 }
 
 @media (max-width: 560px) {
@@ -708,119 +1097,4 @@ img {
     grid-template-columns: repeat(2, 1fr);
     gap: 14px;
   }
-}
-
-
-/* ---------- Logo + 中黑體 標題 (added) ---------- */
-.brand-logo {
-  height: 56px;
-  width: auto;
-  display: block;
-}
-
-.hero-copy h1 {
-  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-}
-
-/* ---------- 禱告信卡片標題 中黑體 (added) ---------- */
-.pray-card h2 {
-  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
-  font-weight: 900;
-}
-
-/* ---------- 登入按鈕 (added) ---------- */
-.nav-login {
-  display: inline-flex;
-  align-items: center;
-  padding: 8px 20px;
-  border: 2px solid var(--orange);
-  border-radius: 999px;
-  color: var(--orange-deep);
-  font-weight: 700;
-  transition: background 0.25s ease, color 0.25s ease;
-}
-
-.nav-login:hover {
-  background: var(--orange);
-  color: var(--white);
-}
-
-.nav-login::after {
-  display: none !important;
-}
-
-/* ---------- PDF.js 內嵌檢視器 (added) ---------- */
-.pdfjs-viewer {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 20px;
-  max-height: 86vh;
-  overflow-y: auto;
-  background: var(--soft);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
-  text-align: center;
-}
-
-.pdfjs-viewer .pdf-page {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin: 0 auto 18px;
-  background: var(--white);
-  border-radius: 6px;
-  box-shadow: 0 10px 26px -16px rgba(80, 45, 12, 0.5);
-}
-
-.pdfjs-viewer .pdf-page:last-child {
-  margin-bottom: 0;
-}
-
-.pdfjs-loading {
-  padding: 60px 0;
-  color: var(--muted);
-}
-
-.pdf-frame {
-  width: 100%;
-  height: 82vh;
-  border: 0;
-  border-radius: 8px;
-  background: var(--white);
-}
-
-/* ---------- 異象與事工方框：hero 圖局部暗色背景 ---------- */
-.ministry-grid article {
-  background-image:
-    linear-gradient(rgba(24, 15, 7, 0.74), rgba(24, 15, 7, 0.86)),
-    url("/images/hero.webp");
-  background-size: 240%;
-  background-repeat: no-repeat;
-  border-color: rgba(255, 255, 255, 0.12);
-}
-
-.ministry-grid article:nth-child(1) { background-position: 12% 38%; }
-.ministry-grid article:nth-child(2) { background-position: 50% 45%; }
-.ministry-grid article:nth-child(3) { background-position: 88% 38%; }
-
-.ministry-grid article h2 {
-  color: #ffffff;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-}
-
-.ministry-grid article p {
-  color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
-}
-
-.ministry-grid .num {
-  background: rgba(244, 180, 60, 0.22);
-  color: var(--gold-soft);
-}
-
-.ministry-gallery {
-  margin-top: 44px;
 }

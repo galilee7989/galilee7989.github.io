@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://galilee.org.tw/sitemap-index.xml

@@ -2,13 +2,15 @@
 interface Props {
   title: string;
   kicker?: string;
+  as?: 'h1' | 'h2';
 }
 
-const { title, kicker } = Astro.props;
+const { title, kicker, as = 'h2' } = Astro.props;
+const Tag = as;
 ---
 
 <div class="section-title reveal">
   {kicker && <span class="kicker">{kicker}</span>}
-  <h1>{title}</h1>
+  <Tag>{title}</Tag>
   <span class="rule" aria-hidden="true"><i></i></span>
 </div>

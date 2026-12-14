@@ -6,6 +6,7 @@ export interface Prayletter {
   slug: string;
   date: string;
   pdf: string;
+  summary?: string;
   originalUrl?: string;
 }
 

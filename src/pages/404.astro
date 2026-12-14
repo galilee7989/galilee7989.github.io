@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionTitle from '../components/SectionTitle.astro';
+---
+
+<BaseLayout title="找不到頁面｜財團法人基督教加利利傳道會" description="找不到您要查看的頁面，請返回加利利傳道會首頁或禱告信列表。">
+  <section class="page-head">
+    <div class="container">
+      <SectionTitle as="h1" title="找 不 到 頁 面" kicker="404 Not Found" />
+    </div>
+  </section>
+  <section class="container intro-section">
+    <div class="empty-card reveal">
+      <p class="lead center" style="margin-top:0">您所造訪的網址不存在，或該頁面已移動。</p>
+      <div class="page-actions" style="justify-content:center">
+        <a class="button primary" href="/">回到首頁</a>
+        <a class="button secondary" href="/prayletter/">查看禱告信</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

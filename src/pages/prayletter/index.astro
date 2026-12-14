@@ -5,17 +5,83 @@ import PrayletterCard from '../../components/PrayletterCard.astro';
 import { prayletters, sortPrayletters } from '../../data/prayletters';
 
 const sortedLetters = sortPrayletters(prayletters);
+const years = [...new Set(sortedLetters.map((item) => item.slug.slice(0, 4)))];
 ---
 
 <BaseLayout title="禱告信｜財團法人基督教加利利傳道會" description="加利利傳道會每月禱告信，歡迎閱讀、下載與一同代禱。">
   <section class="page-head">
     <div class="container">
-      <SectionTitle title="禱 告 信" kicker="Prayer Letters" />
+      <SectionTitle as="h1" title="禱 告 信" kicker="Prayer Letters" />
     </div>
   </section>
   <section class="container intro-section">
-    <div class="pray-grid">
-      {sortedLetters.map((item) => <PrayletterCard item={item} />)}
+    <div class="pray-filter-bar" role="region" aria-label="禱告信篩選">
+      <div class="year-pills" role="tablist" aria-label="依年份篩選">
+        <button type="button" class="year-pill is-active" data-year-filter="all" aria-pressed="true">全部</button>
+        {years.map((year) => (
+          <button type="button" class="year-pill" data-year-filter={year} aria-pressed="false">{year}</button>
+        ))}
+      </div>
+      <div class="pray-search-wrap">
+        <input
+          type="search"
+          id="pray-search"
+          class="pray-search"
+          placeholder="搜尋年份、月份或標題"
+          aria-label="搜尋禱告信"
+        />
+        <span class="pray-count" id="pray-count">共 {sortedLetters.length} 篇</span>
+      </div>
     </div>
+
+    <div class="pray-grid" id="pray-grid">
+      {sortedLetters.map((item, idx) => (
+        <PrayletterCard item={item} isLatest={idx === 0} headingAs="h2" />
+      ))}
+    </div>
+    <p class="pray-empty" id="pray-empty" hidden>找不到符合條件的禱告信，請嘗試其他年份或關鍵字。</p>
   </section>
+
+  <script>
+    const pills = [...document.querySelectorAll<HTMLButtonElement>('[data-year-filter]')];
+    const searchInput = document.getElementById('pray-search') as HTMLInputElement | null;
+    const countEl = document.getElementById('pray-count');
+    const emptyEl = document.getElementById('pray-empty');
+    const cards = [...document.querySelectorAll<HTMLElement>('#pray-grid .pray-card')];
+    const total = cards.length;
+    let activeYear = 'all';
+
+    function applyFilter() {
+      const q = (searchInput?.value || '').trim().toLowerCase();
+      let visible = 0;
+      for (const card of cards) {
+        const matchYear = activeYear === 'all' || card.dataset.year === activeYear;
+        const matchQuery = !q || (card.dataset.search || '').includes(q);
+        const show = matchYear && matchQuery;
+        card.hidden = !show;
+        if (show) {
+          card.classList.add('is-visible');
+          visible += 1;
+        }
+      }
+      if (countEl) {
+        countEl.textContent = visible === total ? `共 ${total} 篇` : `顯示 ${visible} / 共 ${total} 篇`;
+      }
+      if (emptyEl) emptyEl.hidden = visible > 0;
+    }
+
+    pills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        activeYear = pill.dataset.yearFilter || 'all';
+        pills.forEach((btn) => {
+          const on = btn === pill;
+          btn.classList.toggle('is-active', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+        applyFilter();
+      });
+    });
+
+    searchInput?.addEventListener('input', applyFilter);
+  </script>
 </BaseLayout>

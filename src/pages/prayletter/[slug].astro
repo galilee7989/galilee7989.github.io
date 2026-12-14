@@ -1,19 +1,25 @@
 ---
-import { prayletters } from '../../data/prayletters';
+import { prayletters, sortPrayletters } from '../../data/prayletters';
 import { siteUrl } from '../../data/site';
 
 export function getStaticPaths() {
-  return prayletters.map((item) => ({
+  const sorted = sortPrayletters(prayletters);
+  return sorted.map((item, idx) => ({
     params: { slug: item.slug },
-    props: { item },
+    props: {
+      item,
+      newer: idx > 0 ? sorted[idx - 1] : null,
+      older: idx < sorted.length - 1 ? sorted[idx + 1] : null,
+    },
   }));
 }
 
-const { item } = Astro.props;
+const { item, newer, older } = Astro.props;
 const pageTitle = `${item.title}｜財團法人基督教加利利傳道會`;
 const pageUrl = `${siteUrl}/prayletter/${item.slug}/`;
-const description = `${item.title}，歡迎閱讀與代禱。`;
+const description = item.summary?.trim() || `${item.title}，歡迎閱讀與代禱。`;
 const shareImage = `${siteUrl}/images/og-cover.jpg`;
+const downloadName = `${item.slug}-${item.title}.pdf`;
 ---
 
 <!doctype html>
@@ -24,6 +30,7 @@ const shareImage = `${siteUrl}/images/og-cover.jpg`;
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={pageUrl} />
+    <link rel="icon" href="/favicon.svg" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="財團法人基督教加利利傳道會" />
     <meta property="og:locale" content="zh_TW" />
@@ -38,37 +45,98 @@ const shareImage = `${siteUrl}/images/og-cover.jpg`;
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={shareImage} />
     <style>
-      :root { --orange: #e35a0f; --gold: #f4b43c; }
-      html, body { margin: 0; background: #2a2622; font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+      :root { --orange: #e35a0f; --gold: #f4b43c; --gold-soft: #fcd77a; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: #2a2622; color: #fff; font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
       .bar {
         position: sticky; top: 0; z-index: 5;
         display: flex; align-items: center; justify-content: space-between; gap: 12px;
         padding: 12px 16px; background: #1f1a15; color: #fff;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
-      .bar b { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .bar h1 {
+        margin: 0; font-size: 16px; font-weight: 700;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
       .bar a { color: var(--gold); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
-      #pdf { padding: 14px 10px 40px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-      #pdf canvas { width: 100%; max-width: 900px; height: auto; background: #fff; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
-      .msg { color: #fcd77a; text-align: center; padding: 50px 16px; font-size: 16px; line-height: 1.9; }
+      .bar a:hover { color: var(--gold-soft); }
+      .bar-actions { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+      .btn-dl {
+        padding: 5px 12px; border-radius: 999px;
+        background: var(--orange); color: #fff !important; font-size: 13px !important;
+      }
+      .btn-dl:hover { filter: brightness(1.1); }
+      .pager {
+        max-width: 920px; margin: 12px auto 0; padding: 0 12px;
+        display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        font-size: 14px;
+      }
+      .pager a {
+        color: var(--gold-soft); text-decoration: none; font-weight: 700;
+        padding: 6px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.06);
+      }
+      .pager a:hover { background: rgba(244, 180, 60, 0.18); }
+      .pager-bottom { margin: 8px auto 36px; }
+      .summary-banner {
+        max-width: 900px; margin: 14px auto 0; padding: 12px 16px;
+        background: rgba(244, 180, 60, 0.12); border: 1px solid rgba(244, 180, 60, 0.28);
+        border-radius: 10px; color: #f7e6c4; font-size: 14px; line-height: 1.7;
+      }
+      #status { color: var(--gold-soft); text-align: center; padding: 18px 16px 4px; font-size: 15px; }
+      #pdf { padding: 14px 10px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+      #pdf canvas {
+        display: block; width: 100%; max-width: 900px; height: auto;
+        background: #fff; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+      }
+      .msg { color: var(--gold-soft); text-align: center; padding: 50px 16px; font-size: 16px; line-height: 1.9; }
       .msg a { color: #fff; }
+      @media (max-width: 600px) {
+        .bar { flex-wrap: wrap; padding: 10px 12px; }
+        .bar h1 { order: 3; width: 100%; font-size: 15px; }
+        .pager { flex-wrap: wrap; font-size: 13px; }
+      }
     </style>
   </head>
   <body>
-    <div class="bar">
+    <header class="bar">
       <a href="/prayletter/">← 禱告信列表</a>
-      <b>{item.title}</b>
-      <a href={item.pdf} target="_blank" rel="noopener">開新視窗</a>
-    </div>
-    <div id="pdf" data-pdf={item.pdf}>
-      <div class="msg" id="msg">PDF 載入中，請稍候…</div>
-    </div>
+      <h1>{item.title}</h1>
+      <div class="bar-actions">
+        <a class="btn-dl" href={item.pdf} download={downloadName}>下載 PDF</a>
+        <a href={item.pdf} target="_blank" rel="noopener">開新視窗</a>
+      </div>
+    </header>
+
+    {(older || newer) && (
+      <nav class="pager" aria-label="禱告信上下期切換">
+        <div>{older ? <a href={`/prayletter/${older.slug}/`}>← 上一期：{older.title}</a> : ''}</div>
+        <div>{newer ? <a href={`/prayletter/${newer.slug}/`}>下一期：{newer.title} →</a> : ''}</div>
+      </nav>
+    )}
+
+    {item.summary && (
+      <div style="padding: 0 12px;">
+        <p class="summary-banner"><strong>代禱重點：</strong>{item.summary}</p>
+      </div>
+    )}
+
+    <div id="status" role="status" aria-live="polite">PDF 載入中，請稍候…</div>
+    <main id="pdf" data-pdf={item.pdf}></main>
+
+    {(older || newer) && (
+      <nav class="pager pager-bottom" aria-label="禱告信上下期切換">
+        <div>{older ? <a href={`/prayletter/${older.slug}/`}>← 上一期：{older.title}</a> : ''}</div>
+        <div>{newer ? <a href={`/prayletter/${newer.slug}/`}>下一期：{newer.title} →</a> : ''}</div>
+      </nav>
+    )}
 
     <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
     <script is:inline define:vars={{ pdfUrl: item.pdf }}>
       (function () {
         var container = document.getElementById('pdf');
-        var msg = document.getElementById('msg');
+        var status = document.getElementById('status');
         function fail() {
+          if (status) status.style.display = 'none';
           container.innerHTML =
             '<div class="msg">無法在頁面內顯示，請 <a href="' + pdfUrl + '" target="_blank" rel="noopener">點此開啟 PDF</a>。</div>';
         }
@@ -84,25 +152,28 @@ const shareImage = `${siteUrl}/images/og-cover.jpg`;
           .then(function (buf) { return pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise; })
           .then(function (pdf) {
             container.innerHTML = '';
-            var width = Math.min((container.clientWidth || 360) - 20, 900);
+            var renderWidth = Math.min(Math.max(container.clientWidth - 20, 360), 900);
             var chain = Promise.resolve();
             for (var n = 1; n <= pdf.numPages; n++) {
               (function (n) {
                 chain = chain.then(function () {
+                  if (status) status.textContent = '載入中… 第 ' + n + ' / ' + pdf.numPages + ' 頁';
                   return pdf.getPage(n).then(function (page) {
                     var base = page.getViewport({ scale: 1 });
-                    var vp = page.getViewport({ scale: (width / base.width) * dpr });
+                    var vp = page.getViewport({ scale: (renderWidth / base.width) * dpr });
                     var canvas = document.createElement('canvas');
                     canvas.width = vp.width;
                     canvas.height = vp.height;
-                    canvas.style.width = (vp.width / dpr) + 'px';
+                    canvas.setAttribute('aria-label', '第 ' + n + ' 頁');
                     container.appendChild(canvas);
                     return page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
                   });
                 });
               })(n);
             }
-            return chain;
+            return chain.then(function () {
+              if (status) status.style.display = 'none';
+            });
           })
           .catch(fail);
       })();

@@ -58,6 +58,13 @@ function fileToBase64(file) {
   });
 }
 
+function pdfHref(pdfPath) {
+  const value = String(pdfPath || '');
+  const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (!isLocal && value.startsWith('/')) return `${SITE_URL}${value}`;
+  return value;
+}
+
 function escapeHtml(value) {
   return String(value || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -120,9 +127,8 @@ function renderApp() {
           <div><strong>雲端後台</strong><span>GALILEE ADMIN</span></div>
         </div>
         <nav class="nav">
-          <button class="active">禱告信發布</button>
-          <button disabled>照片管理</button>
-          <button disabled>設定</button>
+          <button class="active" type="button">禱告信發布</button>
+          <a class="nav-link" href="https://app.pagescms.org" target="_blank" rel="noopener">照片管理（Pages CMS）↗</a>
         </nav>
         <div class="sidebar-foot">
           <div class="env-list">${envRows()}</div>
@@ -154,6 +160,10 @@ function renderApp() {
               <input class="control" id="title" value="${titleFromSlug(nextSlug)}" />
             </div>
             <div class="field">
+              <label for="summary">代禱重點摘要（選填）</label>
+              <textarea class="control" id="summary" rows="2" maxlength="200" placeholder="選填 1–2 句本月代禱重點，轉傳 LINE 時會顯示於預覽卡片。"></textarea>
+            </div>
+            <div class="field">
               <label for="pagePreview">發布後的網頁</label>
               <input class="control" id="pagePreview" readonly />
             </div>
@@ -173,8 +183,8 @@ function renderApp() {
           </form>
           <section class="panel">
             <div class="panel-head">
-              <div><h2>最新禱告信</h2><p class="sub">共 ${state.items.length} 篇，最新月份在最上方。</p></div>
-              <div class="tools"><input class="control search" id="search" placeholder="搜尋月份或標題" /></div>
+              <div><h2>最新禱告信</h2><p class="sub" id="listCount">共 ${state.items.length} 篇，最新月份在最上方。</p></div>
+              <div class="tools"><input class="control search" id="search" placeholder="搜尋月份、標題或摘要" /></div>
             </div>
             <div class="table-wrap">
               <table>
@@ -194,15 +204,20 @@ function renderApp() {
 
 function renderRows(query) {
   const q = query.trim().toLowerCase();
-  const rows = state.items
-    .filter((item) => `${item.slug} ${item.title} ${item.pdf}`.toLowerCase().includes(q))
-    .slice(0, 80)
+  const matched = state.items.filter((item) => `${item.slug} ${item.title} ${item.summary || ''} ${item.pdf}`.toLowerCase().includes(q));
+  const countEl = document.getElementById('listCount');
+  if (countEl) {
+    countEl.textContent = q
+      ? `符合 ${matched.length} 篇／共 ${state.items.length} 篇`
+      : `共 ${state.items.length} 篇，最新月份在最上方。`;
+  }
+  const rows = matched
     .map((item) => `
       <tr>
         <td><strong>${escapeHtml(item.slug)}</strong></td>
         <td>${escapeHtml(item.title)}</td>
         <td>${escapeHtml(String(item.date).slice(0, 10))}</td>
-        <td><a class="link" href="${escapeHtml(item.pdf)}" target="_blank" rel="noopener">開啟 PDF</a></td>
+        <td><a class="link" href="${escapeHtml(pdfHref(item.pdf))}" target="_blank" rel="noopener">開啟 PDF</a></td>
         <td><button class="ghost useItem" data-slug="${escapeHtml(item.slug)}" type="button">沿用</button></td>
       </tr>`).join('');
   document.getElementById('rows').innerHTML = rows || `<tr><td colspan="5">找不到資料。</td></tr>`;
@@ -211,6 +226,7 @@ function renderRows(query) {
     if (!item) return;
     document.getElementById('slug').value = item.slug;
     document.getElementById('title').value = item.title;
+    document.getElementById('summary').value = item.summary || '';
     updatePathPreview();
     showForm('info', '已帶入既有月份。若發布，會覆蓋同月份 JSON 與 PDF。');
   }));
@@ -271,6 +287,7 @@ async function publish(event) {
       body: JSON.stringify({
         slug,
         title: document.getElementById('title').value,
+        summary: document.getElementById('summary').value.trim(),
         pdfBase64: await fileToBase64(state.pdfFile),
       }),
     });

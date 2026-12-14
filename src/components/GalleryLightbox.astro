@@ -1,0 +1,96 @@
+---
+import type { GalleryImage } from '../data/site';
+
+interface Props {
+  images: GalleryImage[];
+  large?: boolean;
+  className?: string;
+}
+
+const { images, large = false, className = '' } = Astro.props;
+const gridClass = ['gallery-grid', large ? 'large' : '', className].filter(Boolean).join(' ');
+---
+
+<div class="gallery-lightbox-root" data-gallery-root>
+  <div class={gridClass}>
+    {images.map((image, idx) => (
+      <button
+        type="button"
+        class="gallery-item reveal"
+        data-lightbox-open={idx}
+        aria-label={`放大檢視：${image.alt}`}
+      >
+        <img
+          src={image.src}
+          alt={image.alt}
+          width={image.width}
+          height={image.height}
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="gallery-zoom-hint" aria-hidden="true">檢視原圖</span>
+      </button>
+    ))}
+  </div>
+
+  <dialog class="lightbox" aria-label="事工照片原圖檢視">
+    <button type="button" class="lightbox-btn lightbox-close" data-lightbox-close aria-label="關閉">×</button>
+    <button type="button" class="lightbox-btn lightbox-prev" data-lightbox-prev aria-label="上一張">‹</button>
+    <div class="lightbox-stage">
+      <img src="" alt="" data-lightbox-img />
+      <p class="lightbox-caption" data-lightbox-caption></p>
+    </div>
+    <button type="button" class="lightbox-btn lightbox-next" data-lightbox-next aria-label="下一張">›</button>
+  </dialog>
+</div>
+
+<script>
+  document.querySelectorAll('[data-gallery-root]').forEach((root) => {
+    if (root.getAttribute('data-bound') === '1') return;
+    root.setAttribute('data-bound', '1');
+
+    const dialog = root.querySelector('dialog.lightbox') as HTMLDialogElement | null;
+    const imgEl = root.querySelector('[data-lightbox-img]') as HTMLImageElement | null;
+    const captionEl = root.querySelector('[data-lightbox-caption]') as HTMLElement | null;
+    const triggers = [...root.querySelectorAll('[data-lightbox-open]')] as HTMLButtonElement[];
+    if (!dialog || !imgEl || !captionEl || !triggers.length) return;
+
+    const items = triggers.map((btn) => {
+      const img = btn.querySelector('img');
+      return {
+        src: img?.getAttribute('src') || '',
+        alt: img?.getAttribute('alt') || '',
+      };
+    });
+
+    let current = 0;
+
+    function show(index: number) {
+      current = (index + items.length) % items.length;
+      const item = items[current];
+      imgEl!.src = item.src;
+      imgEl!.alt = item.alt;
+      captionEl!.textContent = `${item.alt}（${current + 1} / ${items.length}）`;
+    }
+
+    triggers.forEach((btn, idx) => {
+      btn.addEventListener('click', () => {
+        show(idx);
+        dialog.showModal();
+      });
+    });
+
+    root.querySelector('[data-lightbox-close]')?.addEventListener('click', () => dialog.close());
+    root.querySelector('[data-lightbox-prev]')?.addEventListener('click', () => show(current - 1));
+    root.querySelector('[data-lightbox-next]')?.addEventListener('click', () => show(current + 1));
+
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') show(current - 1);
+      else if (event.key === 'ArrowRight') show(current + 1);
+    });
+  });
+</script>

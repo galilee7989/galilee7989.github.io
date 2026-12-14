@@ -62,6 +62,12 @@ content:
         options:
           media: prayletter-pdfs
           extensions: [pdf]
+      - name: summary
+        label: 代禱重點摘要（選填）
+        type: string
+        description: 1–2 句本月代禱重點，分享到 LINE 時會顯示在預覽卡片。
+        options:
+          maxlength: 200
       - name: originalUrl
         label: 舊站原始網址
         type: string
@@ -80,4 +86,28 @@ content:
           media: gallery-images
       - name: alt
         label: 說明文字
+        type: string
+  - name: events
+    label: 報名活動
+    type: file
+    path: src/data/events.json
+    format: json
+    list: true
+    fields:
+      - name: title
+        label: 活動名稱
+        type: string
+        required: true
+      - name: date
+        label: 活動日期
+        type: string
+        required: true
+      - name: location
+        label: 地點
+        type: string
+      - name: description
+        label: 說明
+        type: text
+      - name: url
+        label: 報名連結
         type: string

@@ -1,13 +1,43 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionTitle from '../components/SectionTitle.astro';
+import { events } from '../data/site';
 ---
 
 <BaseLayout title="報名區｜財團法人基督教加利利傳道會" description="加利利傳道會活動報名專區，公告近期開放報名的項目。">
   <section class="page-head">
     <div class="container">
-      <SectionTitle title="報 名 區" kicker="Sign Up" />
-      <p class="lead center reveal">目前尚無開放報名項目，敬請期待後續公告。</p>
+      <SectionTitle as="h1" title="報 名 區" kicker="Sign Up" />
     </div>
+  </section>
+
+  <section class="container intro-section">
+    {events.length > 0 ? (
+      <div class="event-grid">
+        {events.map((ev) => (
+          <article class="event-card reveal">
+            <p class="event-meta">
+              {ev.date}{ev.location ? ` · ${ev.location}` : ''}
+            </p>
+            <h2>{ev.title}</h2>
+            {ev.description && <p>{ev.description}</p>}
+            {ev.url && (
+              <div class="page-actions">
+                <a class="button primary" href={ev.url} target="_blank" rel="noopener">前往報名</a>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+    ) : (
+      <div class="empty-card reveal">
+        <p class="lead center" style="margin-top:0">目前尚無開放報名項目，敬請期待後續公告。</p>
+        <p style="color:var(--muted)">若想了解近期軍中團契聚會、營會或代禱消息，歡迎閱讀最新禱告信或直接聯絡同工。</p>
+        <div class="page-actions" style="justify-content:center">
+          <a class="button primary" href="/prayletter/">閱讀最新禱告信</a>
+          <a class="button secondary" href="/#contact">聯絡同工</a>
+        </div>
+      </div>
+    )}
   </section>
 </BaseLayout>
