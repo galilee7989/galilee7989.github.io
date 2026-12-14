@@ -1,8 +1,38 @@
 [
-  { "src": "/images/galilee03.webp", "alt": "加利利傳道會事工照片 1", "width": 413, "height": 860 },
-  { "src": "/images/galilee01.webp", "alt": "加利利傳道會事工照片 2", "width": 414, "height": 860 },
-  { "src": "/images/galilee04.webp", "alt": "加利利傳道會事工照片 3", "width": 411, "height": 860 },
-  { "src": "/images/galilee05.webp", "alt": "加利利傳道會事工照片 4", "width": 441, "height": 860 },
-  { "src": "/images/galilee06.webp", "alt": "加利利傳道會事工照片 5", "width": 389, "height": 860 },
-  { "src": "/images/galilee02.webp", "alt": "加利利傳道會事工照片 6", "width": 411, "height": 860 }
+  {
+    "src": "/images/galilee03.webp",
+    "alt": "加利利傳道會折頁 1：異象與核心（加利利團契、興起發光・使命人生）",
+    "width": 413,
+    "height": 860
+  },
+  {
+    "src": "/images/galilee01.webp",
+    "alt": "加利利傳道會折頁 2：加利利傳道會願景（營區禱告小組、軍人家庭小組與官兵合照）",
+    "width": 414,
+    "height": 860
+  },
+  {
+    "src": "/images/galilee04.webp",
+    "alt": "加利利傳道會折頁 3：軍中福音現況與特性、興起軍校生團契",
+    "width": 411,
+    "height": 860
+  },
+  {
+    "src": "/images/galilee05.webp",
+    "alt": "加利利傳道會折頁 4：南北退修會、九三軍人禱告大會、牧者聯禱會與探訪關懷",
+    "width": 441,
+    "height": 860
+  },
+  {
+    "src": "/images/galilee06.webp",
+    "alt": "加利利傳道會折頁 5：營區屬靈同伴與屬靈領袖裝備課程（一壘至四壘）",
+    "width": 389,
+    "height": 860
+  },
+  {
+    "src": "/images/galilee02.webp",
+    "alt": "加利利傳道會折頁 6：百一獻祭職場宣教與奉獻聯絡資訊",
+    "width": 411,
+    "height": 860
+  }
 ]

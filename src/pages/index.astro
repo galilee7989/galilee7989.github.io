@@ -122,14 +122,17 @@ const organizationJsonLd = {
             </p>
             <p>電話：<a class="contact-link" href={phoneHref}>{contact.phone}</a></p>
             <p>傳真：{contact.fax}</p>
+            <p>統一編號：{contact.taxId}</p>
           </div>
           <div>
             <p><strong>奉獻方式</strong></p>
+            <p>郵局戶名：{contact.postalName}</p>
             <div class="account-row">
               <span>劃撥帳號：{contact.postalAccount}</span>
               <button type="button" class="copy-btn" data-copy={postalCopy}>複製帳號</button>
             </div>
             <p>ATM轉帳：{contact.bank}</p>
+            <p>戶名：{contact.bankName}</p>
             <div class="account-row">
               <span>帳號：{contact.bankAccount}</span>
               <button type="button" class="copy-btn" data-copy={bankCopy}>複製帳號</button>

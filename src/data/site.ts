@@ -30,12 +30,15 @@ export const navItems = [
 
 export const contact = {
   name: '財團法人基督教加利利傳道會',
+  taxId: '66928521',
   address: '新北市新店區北新路一段 89 號 10 樓之 3',
   phone: '02-29137225',
   fax: '02-86658221',
   website: siteUrl,
+  postalName: '基督教加利利傳道會',
   postalAccount: '1514 6314',
   bank: '合作金庫（銀行代碼006）',
+  bankName: '財團法人新北市基督教加利利傳道會',
   bankAccount: '0080-717 402 620',
   coworkerPhones: [
     { name: '廖石開', phone: '0928-145927' },
