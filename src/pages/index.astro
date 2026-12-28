@@ -122,7 +122,10 @@ const organizationJsonLd = {
             </p>
             <p>電話：<a class="contact-link" href={phoneHref}>{contact.phone}</a></p>
             <p>傳真：{contact.fax}</p>
-            <p>統一編號：{contact.taxId}</p>
+            <div class="account-row">
+              <span>統一編號：{contact.taxId}</span>
+              <button type="button" class="copy-btn" data-copy={contact.taxId}>複製統編</button>
+            </div>
           </div>
           <div>
             <p><strong>奉獻方式</strong></p>
@@ -175,11 +178,13 @@ const organizationJsonLd = {
           input.remove();
         }
         if (ok) {
+          const originalLabel = btn.dataset.label || btn.textContent || '複製';
+          btn.dataset.label = originalLabel;
           clearTimeout(timer);
           btn.textContent = '已複製 ✓';
           btn.classList.add('copied');
           timer = window.setTimeout(() => {
-            btn.textContent = '複製帳號';
+            btn.textContent = originalLabel;
             btn.classList.remove('copied');
           }, 2200);
         }

@@ -16,6 +16,7 @@ const types = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.xml': 'application/xml; charset=utf-8',
 };
 

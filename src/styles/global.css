@@ -824,8 +824,38 @@ dialog.lightbox::backdrop {
 }
 
 /* ---------- Contact ---------- */
+section[id],
+#contact {
+  scroll-margin-top: 96px;
+}
+
 .contact-section {
   padding-bottom: 96px;
+}
+
+.pray-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border: 1px solid var(--orange);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--orange-deep);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.pray-clear-btn:hover {
+  background: var(--orange);
+  color: var(--white);
+}
+
+.pray-empty p {
+  margin: 0 0 12px;
 }
 
 .contact-card {

@@ -160,17 +160,29 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && url === '/api/add') {
-      const { year, month, title, pdfBase64 } = JSON.parse(await readBody(req));
+      const { year, month, title, summary, pdfBase64 } = JSON.parse(await readBody(req));
       const y = String(year || '').trim(); const m = String(month || '').padStart(2, '0');
       if (!/^\d{4}$/.test(y)) return send(res, 400, JSON.stringify({ error: '年份需為 4 位數字' }));
       if (!/^(0[1-9]|1[0-2])$/.test(m)) return send(res, 400, JSON.stringify({ error: '月份需為 01–12' }));
       if (!pdfBase64) return send(res, 400, JSON.stringify({ error: '請選擇 PDF 檔' }));
+      const pdfBuf = Buffer.from(String(pdfBase64).split(',').pop(), 'base64');
+      if (pdfBuf.length < 5 || pdfBuf.subarray(0, 5).toString('latin1') !== '%PDF-') {
+        return send(res, 400, JSON.stringify({ error: '請上傳有效的 PDF 檔案（檔頭不符）' }));
+      }
       const dir = path.join(root, 'public', 'prayletters', y);
       await mkdir(dir, { recursive: true });
       const pdfName = `${y}${m}.pdf`;
-      await writeFile(path.join(dir, pdfName), Buffer.from(String(pdfBase64).split(',').pop(), 'base64'));
+      await writeFile(path.join(dir, pdfName), pdfBuf);
       const slug = `${y}-${m}`;
-      const entry = { title: title && title.trim() ? title.trim() : `${y}年${m}月禱告信`, slug, date: `${y}-${m}-01T00:00:00`, pdf: `/prayletters/${y}/${pdfName}`, originalUrl: '' };
+      const cleanSummary = String(summary || '').trim().slice(0, 200);
+      const entry = {
+        title: title && title.trim() ? title.trim() : `${y}年${m}月禱告信`,
+        slug,
+        date: `${y}-${m}-01`,
+        pdf: `/prayletters/${y}/${pdfName}`,
+        ...(cleanSummary ? { summary: cleanSummary } : {}),
+        originalUrl: '',
+      };
       await writePrayletter(entry);
       const next = await readPrayletters();
       return send(res, 200, JSON.stringify({ ok: true, entry, count: next.length }));
@@ -204,7 +216,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && url === '/api/build') {
-      exec('npm run build', { cwd: root, maxBuffer: 1024 * 1024 * 20 }, (err, stdout, stderr) => {
+      exec('npm run verify', { cwd: root, maxBuffer: 1024 * 1024 * 20 }, (err, stdout, stderr) => {
         if (err) return send(res, 500, JSON.stringify({ error: (stderr || err.message).slice(-1600) }));
         send(res, 200, JSON.stringify({ ok: true, log: String(stdout || '').slice(-1400) }));
       });
@@ -237,7 +249,7 @@ const STYLE = `<style>
   header .sp{flex:1}
   .link{cursor:pointer;color:var(--orange-deep);font-weight:700;font-size:14px;background:none;border:none;padding:8px 12px;border-radius:8px}
   .link:hover{background:#fbeee4}
-  input,select{width:100%;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+  input,select,textarea{width:100%;padding:0 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}input,select{height:44px}textarea{padding:10px 12px;resize:vertical}
   input[type=file]{padding:9px}
   button{cursor:pointer;border:none;border-radius:999px;font:inherit;font-weight:700;padding:12px 24px;min-height:46px}
   .primary{color:#fff;background:linear-gradient(135deg,#ff7a29,var(--orange-deep));box-shadow:0 14px 26px -14px rgba(227,90,15,.7)}
@@ -373,6 +385,7 @@ ${STYLE}
         <div><label>月份</label><select id="month"></select></div>
       </div>
       <label>標題（通常不用改）</label><input id="title" type="text" placeholder="會自動產生，例如 2026年07月禱告信" />
+      <label>代禱重點摘要（選填）</label><textarea id="summary" rows="2" maxlength="200" placeholder="選填 1–2 句本月代禱重點，轉傳 LINE 時會顯示於預覽卡片。"></textarea>
       <div class="title-preview"><span>將新增為</span><b id="previewTitle">請選擇年月</b></div>
       <label>PDF 檔案</label>
       <label class="drop" id="drop">
@@ -452,7 +465,7 @@ ${STYLE}
   }
   function renderList(){
     const q=$('letterSearch').value.trim().toLowerCase();
-    const shown=letters.filter(x=>(x.title+' '+x.slug+' '+x.pdf).toLowerCase().includes(q)).slice(0,80);
+    const shown=letters.filter(x=>(x.title+' '+x.slug+' '+(x.summary||'')+' '+x.pdf).toLowerCase().includes(q));
     $('count').textContent='共 '+letters.length+' 篇'+(q?'，符合 '+shown.length+' 篇':'');
     if(!shown.length){$('list').innerHTML='<div class="empty">找不到符合的禱告信。</div>';return;}
     $('list').innerHTML=shown.map(x=>{
@@ -465,7 +478,7 @@ ${STYLE}
   loadList();loadGallery();
   ['year','title'].forEach(id=>$(id).addEventListener('input',updatePreview));monthSel.addEventListener('change',updatePreview);$('letterSearch').addEventListener('input',renderList);
   $('pdf').addEventListener('change',()=>{const file=$('pdf').files[0];const drop=$('drop');if(!file){drop.className='drop';$('fileSummary').className='file-summary';$('dropTitle').textContent='點此選擇禱告信 PDF';return;}drop.className='drop has-file';$('dropTitle').textContent=file.name;$('fileSummary').className='file-summary show';$('fileSummary').textContent='已選擇：'+file.name+'（'+Math.round(file.size/1024)+' KB）';});
-  $('addBtn').addEventListener('click',async()=>{const year=$('year').value.trim(),month=monthSel.value,title=$('title').value.trim(),file=$('pdf').files[0];if(!/^\\d{4}$/.test(year))return show('msg','err','請輸入 4 位數年份');if(!file)return show('msg','err','請選擇 PDF 檔');if(file.type&&file.type!=='application/pdf')return show('msg','err','請選擇 PDF 檔');show('msg','info','上傳中，請稍候…');try{const pdfBase64=await toB64(file);const r=await fetch('/api/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({year,month,title,pdfBase64})});const d=await r.json();if(!r.ok)return show('msg','err','失敗：'+(d.error||''));show('msg','ok','已新增「'+d.entry.title+'」。\\n下一步：按「重新建置網站」更新本機頁面，再 commit + push 上線。');$('title').value='';$('pdf').value='';$('drop').className='drop';$('dropTitle').textContent='點此選擇禱告信 PDF';$('fileSummary').className='file-summary';await loadList();}catch(e){show('msg','err','錯誤：'+e.message);}});
+  $('addBtn').addEventListener('click',async()=>{const year=$('year').value.trim(),month=monthSel.value,title=$('title').value.trim(),summary=$('summary').value.trim(),file=$('pdf').files[0];if(!/^\d{4}$/.test(year))return show('msg','err','請輸入 4 位數年份');if(!file)return show('msg','err','請選擇 PDF 檔');if(file.type&&file.type!=='application/pdf')return show('msg','err','請選擇 PDF 檔');const slug=year+'-'+month;const dup=letters.find(x=>x.slug===slug);if(dup&&!confirm(slug+' 已存在（'+dup.title+'）。\n確定要用新的 PDF 覆蓋這個月份嗎？'))return;show('msg','info','上傳中，請稍候…');try{const pdfBase64=await toB64(file);const r=await fetch('/api/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({year,month,title,summary,pdfBase64})});const d=await r.json();if(!r.ok)return show('msg','err','失敗：'+(d.error||''));show('msg','ok','已新增「'+d.entry.title+'」。\n下一步：按「重新建置網站」執行完整驗證，再 commit + push 上線。');$('title').value='';$('summary').value='';$('pdf').value='';$('drop').className='drop';$('dropTitle').textContent='點此選擇禱告信 PDF';$('fileSummary').className='file-summary';await loadList();}catch(e){show('msg','err','錯誤：'+e.message);}});
   $('gAddBtn').addEventListener('click',async()=>{const alt=$('galt').value.trim(),file=$('gfile').files[0];if(!file)return show('gmsg','err','請選擇圖片檔');show('gmsg','info','上傳中…');try{const imageBase64=await toB64(file);const r=await fetch('/api/gallery/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({alt,imageBase64})});const d=await r.json();if(!r.ok)return show('gmsg','err','失敗：'+(d.error||''));show('gmsg','ok','已新增照片。\\n請按「重新建置網站」更新顯示。');$('galt').value='';$('gfile').value='';loadGallery();}catch(e){show('gmsg','err','錯誤：'+e.message);}});
   async function build(elId){show(elId,'info','建置中，可能需要 10–30 秒…');try{const r=await fetch('/api/build',{method:'POST'});const d=await r.json();if(!r.ok)return show(elId,'err','建置失敗：\\n'+(d.error||''));show(elId,'ok','建置完成！網站已更新。');}catch(e){show(elId,'err','錯誤：'+e.message);}}
   $('buildBtn').addEventListener('click',()=>build('msg'));$('gBuildBtn').addEventListener('click',()=>build('gmsg'));

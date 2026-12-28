@@ -54,18 +54,42 @@ const downloadName = `${item.slug}-${item.title}.pdf`;
         padding: 12px 16px; background: #1f1a15; color: #fff;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
+      .bar-nav { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
       .bar h1 {
         margin: 0; font-size: 16px; font-weight: 700;
         overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       }
       .bar a { color: var(--gold); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
       .bar a:hover { color: var(--gold-soft); }
-      .bar-actions { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+      .bar-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: wrap; }
+      .btn-action {
+        padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(244, 180, 60, 0.45);
+        background: rgba(255, 255, 255, 0.06); color: var(--gold-soft);
+        font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      }
+      .btn-action:hover { background: rgba(244, 180, 60, 0.18); color: #fff; }
+      .btn-action.copied { background: #27735e; border-color: #27735e; color: #fff; }
       .btn-dl {
         padding: 5px 12px; border-radius: 999px;
         background: var(--orange); color: #fff !important; font-size: 13px !important;
       }
       .btn-dl:hover { filter: brightness(1.1); }
+      .toolbar {
+        max-width: 920px; margin: 12px auto 0; padding: 0 12px;
+        display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      }
+      .zoom-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .zoom-btn {
+        padding: 5px 11px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.07); color: #f5efe6;
+        font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+      }
+      .zoom-btn:hover { background: rgba(244, 180, 60, 0.22); color: #fff; }
+      .zoom-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+      .zoom-label { font-size: 13px; color: var(--gold-soft); min-width: 46px; text-align: center; }
+      .support-links { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+      .support-links a { color: var(--gold-soft); text-decoration: none; font-weight: 700; }
+      .support-links a:hover { text-decoration: underline; }
       .pager {
         max-width: 920px; margin: 12px auto 0; padding: 0 12px;
         display: flex; justify-content: space-between; align-items: center; gap: 12px;
@@ -76,36 +100,70 @@ const downloadName = `${item.slug}-${item.title}.pdf`;
         padding: 6px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.06);
       }
       .pager a:hover { background: rgba(244, 180, 60, 0.18); }
-      .pager-bottom { margin: 8px auto 36px; }
+      .pager-bottom { margin: 8px auto 20px; }
+      .footer-cta {
+        max-width: 920px; margin: 0 auto 36px; padding: 14px 16px;
+        text-align: center; font-size: 14px; color: #ddd2c3;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .footer-cta a { color: var(--gold-soft); font-weight: 700; text-decoration: none; margin: 0 10px; }
+      .footer-cta a:hover { text-decoration: underline; }
       .summary-banner {
         max-width: 900px; margin: 14px auto 0; padding: 12px 16px;
         background: rgba(244, 180, 60, 0.12); border: 1px solid rgba(244, 180, 60, 0.28);
         border-radius: 10px; color: #f7e6c4; font-size: 14px; line-height: 1.7;
       }
       #status { color: var(--gold-soft); text-align: center; padding: 18px 16px 4px; font-size: 15px; }
-      #pdf { padding: 14px 10px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+      #pdf { padding: 14px 10px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; overflow-x: auto; }
       #pdf canvas {
-        display: block; width: 100%; max-width: 900px; height: auto;
+        display: block; height: auto;
         background: #fff; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
       }
       .msg { color: var(--gold-soft); text-align: center; padding: 50px 16px; font-size: 16px; line-height: 1.9; }
       .msg a { color: #fff; }
-      @media (max-width: 600px) {
+      @media (max-width: 680px) {
         .bar { flex-wrap: wrap; padding: 10px 12px; }
         .bar h1 { order: 3; width: 100%; font-size: 15px; }
         .pager { flex-wrap: wrap; font-size: 13px; }
+      }
+      @media print {
+        html, body { background: #fff; color: #000; }
+        .bar, .toolbar, .pager, .footer-cta, .summary-banner, #status { display: none !important; }
+        #pdf { padding: 0; gap: 0; overflow: visible; }
+        #pdf canvas {
+          width: 100% !important; max-width: none !important;
+          box-shadow: none; border-radius: 0; page-break-after: always; break-after: page;
+        }
+        #pdf canvas:last-child { page-break-after: auto; break-after: auto; }
       }
     </style>
   </head>
   <body>
     <header class="bar">
-      <a href="/prayletter/">← 禱告信列表</a>
+      <div class="bar-nav">
+        <a href="/prayletter/">← 禱告信列表</a>
+        <a href="/">回首頁</a>
+      </div>
       <h1>{item.title}</h1>
       <div class="bar-actions">
+        <button type="button" class="btn-action" id="shareBtn">分享 / 複製連結</button>
         <a class="btn-dl" href={item.pdf} download={downloadName}>下載 PDF</a>
         <a href={item.pdf} target="_blank" rel="noopener">開新視窗</a>
       </div>
     </header>
+
+    <div class="toolbar" role="region" aria-label="閱讀與快速導覽工具">
+      <div class="zoom-group" aria-label="頁面縮放與列印">
+        <button type="button" class="zoom-btn" id="zoomOut" aria-label="縮小">縮小 －</button>
+        <span class="zoom-label" id="zoomLabel">100%</span>
+        <button type="button" class="zoom-btn" id="zoomIn" aria-label="放大">放大 ＋</button>
+        <button type="button" class="zoom-btn" id="zoomFit">符合寬度</button>
+        <button type="button" class="zoom-btn" id="printBtn">列印</button>
+      </div>
+      <div class="support-links">
+        <a href="/#contact">奉獻支持與聯絡我們 →</a>
+      </div>
+    </div>
 
     {(older || newer) && (
       <nav class="pager" aria-label="禱告信上下期切換">
@@ -130,50 +188,182 @@ const downloadName = `${item.slug}-${item.title}.pdf`;
       </nav>
     )}
 
+    <footer class="footer-cta">
+      <span>財團法人基督教加利利傳道會</span>
+      <a href="/">回首頁</a>
+      <a href="/prayletter/">全部禱告信</a>
+      <a href="/#contact">奉獻支持</a>
+    </footer>
+
     <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
-    <script is:inline define:vars={{ pdfUrl: item.pdf }}>
+    <script is:inline define:vars={{ pdfUrl: item.pdf, shareTitle: pageTitle, shareUrl: pageUrl, shareText: description }}>
       (function () {
         var container = document.getElementById('pdf');
         var status = document.getElementById('status');
+        var shareBtn = document.getElementById('shareBtn');
+        var zoomOutBtn = document.getElementById('zoomOut');
+        var zoomInBtn = document.getElementById('zoomIn');
+        var zoomFitBtn = document.getElementById('zoomFit');
+        var zoomLabel = document.getElementById('zoomLabel');
+        var printBtn = document.getElementById('printBtn');
+
+        var pdfDoc = null;
+        var zoomFactor = 1;
+        var MIN_ZOOM = 0.7;
+        var MAX_ZOOM = 2.0;
+        var renderToken = 0;
+        var lastContainerWidth = 0;
+
+        function updateZoomUi() {
+          if (zoomLabel) zoomLabel.textContent = Math.round(zoomFactor * 100) + '%';
+          if (zoomOutBtn) zoomOutBtn.disabled = zoomFactor <= MIN_ZOOM + 0.01;
+          if (zoomInBtn) zoomInBtn.disabled = zoomFactor >= MAX_ZOOM - 0.01;
+        }
+
+        function copyTextFallback(text) {
+          var input = document.createElement('input');
+          input.value = text;
+          document.body.appendChild(input);
+          input.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+          input.remove();
+          return ok;
+        }
+
+        if (shareBtn) {
+          var shareTimer;
+          shareBtn.addEventListener('click', function () {
+            var url = window.location.href || shareUrl;
+            var isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+            if (isMobile && navigator.share) {
+              navigator.share({ title: shareTitle, text: shareText, url: url }).catch(function () {});
+              return;
+            }
+            var done = function (ok) {
+              if (!ok) return;
+              clearTimeout(shareTimer);
+              shareBtn.textContent = '已複製連結 ✓';
+              shareBtn.classList.add('copied');
+              shareTimer = setTimeout(function () {
+                shareBtn.textContent = '分享 / 複製連結';
+                shareBtn.classList.remove('copied');
+              }, 2200);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(copyTextFallback(url)); });
+            } else {
+              done(copyTextFallback(url));
+            }
+          });
+        }
+
+        if (printBtn) {
+          printBtn.addEventListener('click', function () { window.print(); });
+        }
+
         function fail() {
           if (status) status.style.display = 'none';
           container.innerHTML =
             '<div class="msg">無法在頁面內顯示，請 <a href="' + pdfUrl + '" target="_blank" rel="noopener">點此開啟 PDF</a>。</div>';
         }
+
+        function renderAllPages() {
+          if (!pdfDoc) return;
+          var myToken = ++renderToken;
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          var baseWidth = Math.min(Math.max(container.clientWidth - 20, 300), 900);
+          lastContainerWidth = container.clientWidth;
+          var targetWidth = Math.round(baseWidth * zoomFactor);
+          var frag = document.createDocumentFragment();
+          var canvases = [];
+
+          if (status) {
+            status.style.display = 'block';
+            status.textContent = '載入中… 第 1 / ' + pdfDoc.numPages + ' 頁';
+          }
+
+          var chain = Promise.resolve();
+          for (var n = 1; n <= pdfDoc.numPages; n++) {
+            (function (n) {
+              chain = chain.then(function () {
+                if (myToken !== renderToken) return;
+                if (status) status.textContent = '載入中… 第 ' + n + ' / ' + pdfDoc.numPages + ' 頁';
+                return pdfDoc.getPage(n).then(function (page) {
+                  if (myToken !== renderToken) return;
+                  var base = page.getViewport({ scale: 1 });
+                  var vp = page.getViewport({ scale: (targetWidth / base.width) * dpr });
+                  var canvas = document.createElement('canvas');
+                  canvas.width = vp.width;
+                  canvas.height = vp.height;
+                  canvas.style.width = targetWidth + 'px';
+                  canvas.style.maxWidth = zoomFactor <= 1 ? '100%' : 'none';
+                  canvas.setAttribute('aria-label', '第 ' + n + ' 頁');
+                  canvases.push(canvas);
+                  return page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+                });
+              });
+            })(n);
+          }
+          chain.then(function () {
+            if (myToken !== renderToken) return;
+            container.innerHTML = '';
+            canvases.forEach(function (c) { frag.appendChild(c); });
+            container.appendChild(frag);
+            if (status) status.style.display = 'none';
+          }).catch(function () {
+            if (myToken === renderToken) fail();
+          });
+        }
+
+        if (zoomOutBtn) {
+          zoomOutBtn.addEventListener('click', function () {
+            zoomFactor = Math.max(MIN_ZOOM, Math.round((zoomFactor - 0.15) * 100) / 100);
+            updateZoomUi();
+            renderAllPages();
+          });
+        }
+        if (zoomInBtn) {
+          zoomInBtn.addEventListener('click', function () {
+            zoomFactor = Math.min(MAX_ZOOM, Math.round((zoomFactor + 0.15) * 100) / 100);
+            updateZoomUi();
+            renderAllPages();
+          });
+        }
+        if (zoomFitBtn) {
+          zoomFitBtn.addEventListener('click', function () {
+            zoomFactor = 1;
+            updateZoomUi();
+            renderAllPages();
+          });
+        }
+
+        var resizeTimer;
+        function onResize() {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(function () {
+            if (!pdfDoc) return;
+            if (Math.abs(container.clientWidth - lastContainerWidth) >= 24) {
+              renderAllPages();
+            }
+          }, 220);
+        }
+        window.addEventListener('resize', onResize);
+        window.addEventListener('orientationchange', onResize);
+        updateZoomUi();
+
         var pdfjsLib = window.pdfjsLib;
         if (!pdfjsLib) { fail(); return; }
         pdfjsLib.GlobalWorkerOptions.workerSrc =
           'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        var dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         fetch(pdfUrl)
           .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
           // isEvalSupported: false 關閉 PDF.js 內部的 eval，避免惡意 PDF 經由字型程式碼執行腳本
           .then(function (buf) { return pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise; })
           .then(function (pdf) {
-            container.innerHTML = '';
-            var renderWidth = Math.min(Math.max(container.clientWidth - 20, 360), 900);
-            var chain = Promise.resolve();
-            for (var n = 1; n <= pdf.numPages; n++) {
-              (function (n) {
-                chain = chain.then(function () {
-                  if (status) status.textContent = '載入中… 第 ' + n + ' / ' + pdf.numPages + ' 頁';
-                  return pdf.getPage(n).then(function (page) {
-                    var base = page.getViewport({ scale: 1 });
-                    var vp = page.getViewport({ scale: (renderWidth / base.width) * dpr });
-                    var canvas = document.createElement('canvas');
-                    canvas.width = vp.width;
-                    canvas.height = vp.height;
-                    canvas.setAttribute('aria-label', '第 ' + n + ' 頁');
-                    container.appendChild(canvas);
-                    return page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-                  });
-                });
-              })(n);
-            }
-            return chain.then(function () {
-              if (status) status.style.display = 'none';
-            });
+            pdfDoc = pdf;
+            renderAllPages();
           })
           .catch(fail);
       })();

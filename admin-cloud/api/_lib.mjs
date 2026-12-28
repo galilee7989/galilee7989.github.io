@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const ONE_DAY = 60 * 60 * 24;
@@ -262,6 +262,13 @@ function monthKey(item) {
   return match ? Number(`${match[1]}${match[2]}`) : 0;
 }
 
+function safePdfRepoPath(pdfUrlPath) {
+  const raw = String(pdfUrlPath || '').trim();
+  if (!/^\/prayletters\/\d{4}\/[A-Za-z0-9._-]+\.pdf$/.test(raw)) return null;
+  if (raw.includes('..')) return null;
+  return `public${raw}`;
+}
+
 export async function listLocalPrayletters() {
   const dir = path.join(localRepoRoot(), 'src', 'data', 'prayletters');
   const files = (await readdir(dir)).filter((file) => file.endsWith('.json'));
@@ -270,17 +277,43 @@ export async function listLocalPrayletters() {
   return items.sort((a, b) => monthKey(b) - monthKey(a));
 }
 
+export async function getLocalPrayletter(slug) {
+  const file = path.join(localRepoRoot(), 'src', 'data', 'prayletters', `${slug}.json`);
+  if (!existsSync(file)) return null;
+  return JSON.parse(await readFile(file, 'utf8'));
+}
+
 export async function writeLocalPrayletter({ entry, pdfBase64 }) {
-  const [year, month] = entry.slug.split('-');
-  const pdfName = `${year}${month}.pdf`;
   const root = localRepoRoot();
-  const pdfDir = path.join(root, 'public', 'prayletters', year);
-  await mkdir(pdfDir, { recursive: true });
-  await writeFile(path.join(pdfDir, pdfName), Buffer.from(pdfBase64, 'base64'));
+  if (pdfBase64) {
+    const repoPdfPath = safePdfRepoPath(entry.pdf);
+    if (!repoPdfPath) throw new Error('無效的 PDF 路徑');
+    const fullPdf = path.join(root, ...repoPdfPath.split('/'));
+    await mkdir(path.dirname(fullPdf), { recursive: true });
+    await writeFile(fullPdf, Buffer.from(pdfBase64, 'base64'));
+  }
   const dataDir = path.join(root, 'src', 'data', 'prayletters');
   await mkdir(dataDir, { recursive: true });
   await writeFile(path.join(dataDir, `${entry.slug}.json`), JSON.stringify(entry, null, 2) + '\n');
   return { mode: 'local', commitSha: 'local-file-write' };
+}
+
+export async function deleteLocalPrayletter(slug) {
+  const entry = await getLocalPrayletter(slug);
+  if (!entry) {
+    const err = new Error(`找不到 ${slug} 的禱告信資料`);
+    err.status = 404;
+    throw err;
+  }
+  const root = localRepoRoot();
+  const jsonFile = path.join(root, 'src', 'data', 'prayletters', `${slug}.json`);
+  if (existsSync(jsonFile)) await unlink(jsonFile);
+  const repoPdfPath = safePdfRepoPath(entry.pdf);
+  if (repoPdfPath) {
+    const fullPdf = path.join(root, ...repoPdfPath.split('/'));
+    if (existsSync(fullPdf)) await unlink(fullPdf);
+  }
+  return { mode: 'local', commitSha: 'local-file-delete', deleted: entry };
 }
 
 async function github(method, urlPath, body) {
@@ -318,12 +351,23 @@ async function github(method, urlPath, body) {
 }
 
 async function githubPathExists(pathname) {
-  // 只用來決定 commit 訊息寫「新增」還是「更新」；查不出來就當作不存在，不影響發布
   try {
     await github('GET', `/repos/${config.owner}/${config.repo}/contents/${pathname}?ref=${config.branch}`);
     return true;
   } catch {
     return false;
+  }
+}
+
+async function getGithubJson(pathname) {
+  try {
+    const data = await github('GET', `/repos/${config.owner}/${config.repo}/contents/${pathname}?ref=${config.branch}`);
+    if (!data || typeof data.content !== 'string') return null;
+    const text = Buffer.from(data.content.replace(/\s+/g, ''), 'base64').toString('utf8');
+    return JSON.parse(text);
+  } catch (error) {
+    if (error && error.status === 404) return null;
+    throw error;
   }
 }
 
@@ -399,28 +443,39 @@ export async function listGithubPrayletters() {
 }
 
 export async function commitGithubPrayletter({ entry, pdfBase64 }) {
-  const [year, month] = entry.slug.split('-');
-  const pdfName = `${year}${month}.pdf`;
-  const pdfPath = `public/prayletters/${year}/${pdfName}`;
   const jsonPath = `src/data/prayletters/${entry.slug}.json`;
   const [exists, ref] = await Promise.all([
     githubPathExists(jsonPath),
     github('GET', `/repos/${config.owner}/${config.repo}/git/ref/heads/${config.branch}`),
   ]);
   const baseSha = ref.object.sha;
-  const [pdfBlob, jsonBlob] = await Promise.all([
-    github('POST', `/repos/${config.owner}/${config.repo}/git/blobs`, { content: pdfBase64, encoding: 'base64' }),
-    github('POST', `/repos/${config.owner}/${config.repo}/git/blobs`, { content: JSON.stringify(entry, null, 2) + '\n', encoding: 'utf-8' }),
-  ]);
-  const tree = await github('POST', `/repos/${config.owner}/${config.repo}/git/trees`, {
-    base_tree: baseSha,
-    tree: [
+  const treeEntries = [];
+
+  if (pdfBase64) {
+    const pdfPath = safePdfRepoPath(entry.pdf);
+    if (!pdfPath) throw new Error('無效的 PDF 路徑');
+    const [pdfBlob, jsonBlob] = await Promise.all([
+      github('POST', `/repos/${config.owner}/${config.repo}/git/blobs`, { content: pdfBase64, encoding: 'base64' }),
+      github('POST', `/repos/${config.owner}/${config.repo}/git/blobs`, { content: JSON.stringify(entry, null, 2) + '\n', encoding: 'utf-8' }),
+    ]);
+    treeEntries.push(
       { path: pdfPath, mode: '100644', type: 'blob', sha: pdfBlob.sha },
       { path: jsonPath, mode: '100644', type: 'blob', sha: jsonBlob.sha },
-    ],
+    );
+  } else {
+    const jsonBlob = await github('POST', `/repos/${config.owner}/${config.repo}/git/blobs`, {
+      content: JSON.stringify(entry, null, 2) + '\n',
+      encoding: 'utf-8',
+    });
+    treeEntries.push({ path: jsonPath, mode: '100644', type: 'blob', sha: jsonBlob.sha });
+  }
+
+  const tree = await github('POST', `/repos/${config.owner}/${config.repo}/git/trees`, {
+    base_tree: baseSha,
+    tree: treeEntries,
   });
   const commit = await github('POST', `/repos/${config.owner}/${config.repo}/git/commits`, {
-    message: `${exists ? '更新' : '新增'} ${entry.title}`,
+    message: `${exists ? '更新' : '新增'} ${entry.title}${pdfBase64 ? '' : '（僅更新資料）'}`,
     tree: tree.sha,
     parents: [baseSha],
     author: {
@@ -434,6 +489,43 @@ export async function commitGithubPrayletter({ entry, pdfBase64 }) {
   return { mode: 'github', commitSha: commit.sha, commitUrl: commit.html_url };
 }
 
+export async function deleteGithubPrayletter(slug) {
+  const jsonPath = `src/data/prayletters/${slug}.json`;
+  const entry = await getGithubJson(jsonPath);
+  if (!entry) {
+    const err = new Error(`找不到 ${slug} 的禱告信資料`);
+    err.status = 404;
+    throw err;
+  }
+  const pdfPath = safePdfRepoPath(entry.pdf);
+  const [pdfExists, ref] = await Promise.all([
+    pdfPath ? githubPathExists(pdfPath) : Promise.resolve(false),
+    github('GET', `/repos/${config.owner}/${config.repo}/git/ref/heads/${config.branch}`),
+  ]);
+  const baseSha = ref.object.sha;
+  const treeEntries = [{ path: jsonPath, mode: '100644', type: 'blob', sha: null }];
+  if (pdfPath && pdfExists) {
+    treeEntries.push({ path: pdfPath, mode: '100644', type: 'blob', sha: null });
+  }
+  const tree = await github('POST', `/repos/${config.owner}/${config.repo}/git/trees`, {
+    base_tree: baseSha,
+    tree: treeEntries,
+  });
+  const commit = await github('POST', `/repos/${config.owner}/${config.repo}/git/commits`, {
+    message: `刪除 ${entry.title || slug}`,
+    tree: tree.sha,
+    parents: [baseSha],
+    author: {
+      name: process.env.GITHUB_AUTHOR_NAME || 'Galilee Admin',
+      email: process.env.GITHUB_AUTHOR_EMAIL || 'admin@galilee.org.tw',
+    },
+  });
+  await github('PATCH', `/repos/${config.owner}/${config.repo}/git/refs/heads/${config.branch}`, {
+    sha: commit.sha,
+  });
+  return { mode: 'github', commitSha: commit.sha, commitUrl: commit.html_url, deleted: entry };
+}
+
 export async function listPrayletters() {
   if (process.env.GITHUB_TOKEN) return listGithubPrayletters();
   const dir = path.join(localRepoRoot(), 'src', 'data', 'prayletters');
@@ -441,8 +533,66 @@ export async function listPrayletters() {
   throw new Error('GITHUB_TOKEN 未設定');
 }
 
+export async function getPrayletter(slug) {
+  if (process.env.GITHUB_TOKEN) return getGithubJson(`src/data/prayletters/${slug}.json`);
+  if (!isCloud()) return getLocalPrayletter(slug);
+  throw new Error('GITHUB_TOKEN 未設定');
+}
+
 export async function publishPrayletter({ entry, pdfBase64 }) {
   if (process.env.GITHUB_TOKEN) return commitGithubPrayletter({ entry, pdfBase64 });
   if (!isCloud()) return writeLocalPrayletter({ entry, pdfBase64 });
+  throw new Error('GITHUB_TOKEN 未設定');
+}
+
+export async function deletePrayletter(slug) {
+  if (process.env.GITHUB_TOKEN) return deleteGithubPrayletter(slug);
+  if (!isCloud()) return deleteLocalPrayletter(slug);
+  throw new Error('GITHUB_TOKEN 未設定');
+}
+
+export async function listEvents() {
+  if (process.env.GITHUB_TOKEN) {
+    const data = await getGithubJson('src/data/events.json');
+    return Array.isArray(data) ? data : [];
+  }
+  const file = path.join(localRepoRoot(), 'src', 'data', 'events.json');
+  if (!existsSync(file)) return [];
+  const data = JSON.parse(await readFile(file, 'utf8'));
+  return Array.isArray(data) ? data : [];
+}
+
+export async function saveEvents(events) {
+  const content = JSON.stringify(events, null, 2) + '\n';
+  if (process.env.GITHUB_TOKEN) {
+    const ref = await github('GET', `/repos/${config.owner}/${config.repo}/git/ref/heads/${config.branch}`);
+    const baseSha = ref.object.sha;
+    const blob = await github('POST', `/repos/${config.owner}/${config.repo}/git/blobs`, {
+      content,
+      encoding: 'utf-8',
+    });
+    const tree = await github('POST', `/repos/${config.owner}/${config.repo}/git/trees`, {
+      base_tree: baseSha,
+      tree: [{ path: 'src/data/events.json', mode: '100644', type: 'blob', sha: blob.sha }],
+    });
+    const commit = await github('POST', `/repos/${config.owner}/${config.repo}/git/commits`, {
+      message: `更新報名活動（共 ${events.length} 筆）`,
+      tree: tree.sha,
+      parents: [baseSha],
+      author: {
+        name: process.env.GITHUB_AUTHOR_NAME || 'Galilee Admin',
+        email: process.env.GITHUB_AUTHOR_EMAIL || 'admin@galilee.org.tw',
+      },
+    });
+    await github('PATCH', `/repos/${config.owner}/${config.repo}/git/refs/heads/${config.branch}`, {
+      sha: commit.sha,
+    });
+    return { mode: 'github', commitSha: commit.sha, commitUrl: commit.html_url };
+  }
+  if (!isCloud()) {
+    const file = path.join(localRepoRoot(), 'src', 'data', 'events.json');
+    await writeFile(file, content, 'utf8');
+    return { mode: 'local', commitSha: 'local-file-write' };
+  }
   throw new Error('GITHUB_TOKEN 未設定');
 }

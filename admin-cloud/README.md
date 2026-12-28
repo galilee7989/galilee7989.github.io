@@ -72,3 +72,12 @@ https://admin-cloud-six.vercel.app/api/session
 ```
 
 應回 `{"authenticated":false,...}`；未登入呼叫 `/api/prayletters` 應回 401。
+
+## 2026-12-28 更新紀錄（尚未部署至 Vercel）
+
+- **免重傳 PDF 更新資料**（`api/publish.mjs`、`api/_lib.mjs`）：更新既有月份時，若未上傳新 PDF，會自動保留原有 PDF 路徑（包含歷史跨年路徑）並僅更新 `src/data/prayletters/<slug>.json`；新增月份仍強制要求有效 PDF（`%PDF-` 檔頭）。
+- **拖曳上傳**（`public/app.js`、`public/styles.css`）：上傳框支援真實拖曳（`dragover` / `dragleave` / `drop`），沿用 3MB 與 PDF 檢查。
+- **刪除誤傳月份**（`api/delete.mjs`、`api/_lib.mjs`）：新增需登入與同源驗證的 `POST /api/delete`（支援 `DELETE`），以單一 GitHub commit（或本機刪除）同時移除該月 JSON 與對應 PDF；前端刪除前會彈出含月份與標題的確認視窗。
+- **報名活動管理**（`api/events.mjs`、`api/_lib.mjs`、`public/app.js`）：側欄新增「報名活動」分頁，可直接新增、編輯、移除並儲存 `src/data/events.json`（網址限 `http://` 或 `https://`）。
+- **清單與介面補強**：清單新增「開啟網頁」連結、發布成功顯示可點擊正式網址、操作狀態欄（`#activity`）會即時更新時間與結果，修正切換月份時自動標題同步。
+- **部署提醒**：以上修改目前僅在本機驗證，待確認後於 `admin-cloud/` 執行 `vercel --prod` 上線。
